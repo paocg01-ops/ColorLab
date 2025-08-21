@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Harmony Explorer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Instrument Serif', serif;
+            background: white;
+            color: #111827;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 300;
+            letter-spacing: 0.05em;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: start;
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            
+            .wheel-section {
+                position: relative;
+                top: auto;
+            }
+        }
+        
+        .wheel-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            position: sticky;
+            top: 2rem;
+            height: fit-content;
+        }
+        
+        .color-wheel {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            position: relative;
+            cursor: crosshair;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .wheel-indicator {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #111827;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        
+        .wheel-indicator:hover {
+            transform: scale(1.2);
+        }
+        
+        .harmony-indicator {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #6b7280;
+            border-radius: 50%;
+        }
+        
+        .controls {
+            width: 300px;
+        }
+        
+        .harmony-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .harmony-btn {
+            padding: 1rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            font-family: 'Instrument Serif', serif;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        
+        .harmony-btn.active {
+            background: #111827;
+            color: white;
+        }
+        
+        .harmony-btn:not(.active) {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .harmony-btn:not(.active):hover {
+            background: #e5e7eb;
+        }
+        
+        .slider-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .slider-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #6b7280;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            appearance: none;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            transition: all 0.2s ease;
+        }
+        
+        .slider::-webkit-slider-thumb:hover {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .palette-section {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+        
+        .palette-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .palette-header h2 {
+            font-size: 1.125rem;
+            font-weight: 300;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .action-btn {
+            padding: 0.5rem;
+            background: #f3f4f6;
+            color: #6b7280;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            background: #e5e7eb;
+            transform: scale(1.05);
+        }
+        
+        .action-btn.active {
+            background: #111827;
+            color: white;
+        }
+        
+        .color-swatches {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .color-swatch {
+            height: 60px;
+            border-radius: 0.75rem;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+        
+        .color-swatch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        
+        .swatch-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .color-swatch:hover .swatch-overlay {
+            opacity: 1;
+        }
+        
+        .color-value {
+            position: absolute;
+            bottom: 0.5rem;
+            left: 0.5rem;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            font-family: monospace;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .color-value.show {
+            opacity: 1;
+        }
+        
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .preview-card {
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .preview-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .preview-title {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .preview-text {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-bottom: 0.75rem;
+        }
+        
+        .preview-accent {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .preview-accent:hover {
+            transform: scale(1.1);
+        }
+        
+        .description-card {
+            padding: 1.5rem;
+            background: #f9fafb;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .description-card h3 {
+            font-size: 1.125rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            color: #111827;
+        }
+        
+        .description-card p {
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #111827;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            opacity: 0;
+            transform: translateY(1rem);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- World Clock -->
+        <div style="position: absolute; top: 1.5rem; left: 1.5rem; font-size: 0.75rem; color: #9ca3af;">
+            <div id="worldClock"></div>
+        </div>
+
+        <!-- User Greeting -->
+        <div style="position: absolute; top: 1.5rem; right: 1.5rem; font-size: 0.75rem; color: #9ca3af;">
+            <span id="userGreeting"></span>
+        </div>
+
+        <div class="header">
+            <h1>Color Lab</h1>
+        </div>
+        
+        <div class="main-grid">
+            <!-- Color Wheel Section -->
+            <div class="wheel-section">
+                <div class="color-wheel" id="colorWheel">
+                    <div class="wheel-center"></div>
+                    <div class="wheel-indicator" id="primaryIndicator"></div>
+                    <div id="harmonyIndicators"></div>
+                </div>
+                
+                <div class="controls">
+                    <div class="harmony-grid">
+                        <button class="harmony-btn active" data-harmony="complementary">Complementary</button>
+                        <button class="harmony-btn" data-harmony="triadic">Triadic</button>
+                        <button class="harmony-btn" data-harmony="analogous">Analogous</button>
+                        <button class="harmony-btn" data-harmony="splitComplementary">Split</button>
+                        <button class="harmony-btn" data-harmony="tetradic">Tetradic</button>
+                        <button class="harmony-btn" data-harmony="monochromatic">Mono</button>
+                    </div>
+                    
+                    <div class="slider-group">
+                        <label class="slider-label">Saturation <span id="satValue">79</span>%</label>
+                        <input type="range" class="slider" id="satSlider" min="0" max="100" value="79">
+                    </div>
+                    
+                    <div class="slider-group">
+                        <label class="slider-label">Lightness <span id="lightValue">91</span>%</label>
+                        <input type="range" class="slider" id="lightSlider" min="5" max="95" value="91">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Palette Section -->
+            <div class="palette-section">
+                <div class="palette-header">
+                    <h2>Generated Palette</h2>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="showValuesBtn" title="Show Values">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                        <button class="action-btn" id="copyBtn" title="Copy Palette">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="color-swatches" id="colorSwatches"></div>
+                
+                <div>
+                    <h3 style="font-size: 1.125rem; font-weight: 300; margin-bottom: 1rem;">Live Preview</h3>
+                    <div class="preview-grid" id="previewGrid"></div>
+                </div>
+                
+                <div class="description-card" id="harmonyDescription">
+                    <h3>Complementary Harmony</h3>
+                    <p>Colors positioned directly opposite each other on the color wheel create maximum contrast and visual impact.</p>
+                </div>
+                
+                <!-- How These Colors Feel -->
+                <div class="description-card" id="colorFeelCard">
+                    <h3>How These Colors Feel</h3>
+                    <div id="colorFeelContent">
+                        <p>This palette has a <strong>warm and energetic</strong> character with gentle pastels with personality. The delicate and airy quality creates a dreamy, ethereal atmosphere.</p>
+                        <p>The <strong>complementary</strong> harmony creates gentle contrast with delicate tension, making this palette ideal for gentle brands, wellness spaces, and creative projects that need a soft touch.</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;" id="colorTags">
+                            <span style="padding: 0.25rem 0.75rem; background: #f3f4f6; color: #374151; font-size: 0.75rem; border-radius: 9999px;">Ethereal</span>
+                            <span style="padding: 0.25rem 0.75rem; background: #f3f4f6; color: #374151; font-size: 0.75rem; border-radius: 9999px;">Harmonious</span>
+                            <span style="padding: 0.25rem 0.75rem; background: #f3f4f6; color: #374151; font-size: 0.75rem; border-radius: 9999px;">Warm</span>
+                            <span style="padding: 0.25rem 0.75rem; background: #f3f4f6; color: #374151; font-size: 0.75rem; border-radius: 9999px;">Gentle</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Dynamic Footer -->
+        <div style="text-align: center; padding: 2rem 1rem; font-size: 0.75rem; color: #9ca3af; border-top: 1px solid #f3f4f6; margin-top: 3rem; line-height: 1.5;">
+            © 2025 Aname Business Intelligence | Made with ❤️ by Pao and Claude<br>
+            www.aname.com.mx
+        </div>
+    </div>
+    
+    <div class="toast" id="toast">Copied to clipboard!</div>
+    
+    <script>
+        class ColorHarmonyExplorer {
+            constructor() {
+                this.primaryHue = 220;
+                this.saturation = 79;
+                this.lightness = 91;
+                this.harmonyType = 'complementary';
+                this.showValues = false;
+                this.isDragging = false;
+                this.currentTime = new Date();
+                
+                this.worldCities = [
+                    { name: 'Gaza', timezone: 'Asia/Gaza' },
+                    { name: 'London', timezone: 'Europe/London' },
+                    { name: 'Mexico', timezone: 'America/Mexico_City' },
+                    { name: 'NYC', timezone: 'America/New_York' },
+                    { name: 'Tokyo', timezone: 'Asia/Tokyo' }
+                ];
+                
+                this.greetings = {
+                    morning: "Good morning",
+                    afternoon: "Good afternoon", 
+                    evening: "Good evening",
+                    night: "Hello Nightowl"
+                };
+                
+                this.harmonyTypes = {
+                    complementary: { name: 'Complementary', colors: [0, 180] },
+                    triadic: { name: 'Triadic', colors: [0, 120, 240] },
+                    analogous: { name: 'Analogous', colors: [0, 30, 60, 90] },
+                    splitComplementary: { name: 'Split', colors: [0, 150, 210] },
+                    tetradic: { name: 'Tetradic', colors: [0, 90, 180, 270] },
+                    monochromatic: { name: 'Mono', colors: [0, 0, 0, 0] }
+                };
+                
+                this.descriptions = {
+                    complementary: "Colors positioned directly opposite each other on the color wheel create maximum contrast and visual impact. This bold pairing naturally draws attention and creates vibrant, energetic compositions perfect for call-to-action elements.",
+                    triadic: "Three colors evenly spaced around the color wheel form a triangle, offering vibrant contrast while maintaining harmony. This scheme provides rich color variety with balanced visual weight.",
+                    analogous: "Adjacent colors on the wheel create naturally pleasing combinations found throughout nature. These harmonious relationships produce serene, comfortable designs with subtle variation.",
+                    splitComplementary: "A sophisticated variation of complementary colors that uses the base color plus the two colors adjacent to its direct opposite. This creates strong contrast with less visual tension.",
+                    tetradic: "Four colors forming two complementary pairs create the richest and most complex color relationships. This scheme offers maximum variety and visual interest.",
+                    monochromatic: "Variations in lightness and saturation of a single hue create sophisticated, elegant compositions. This approach ensures perfect harmony while offering subtle depth."
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.bindEvents();
+                this.updateWheel();
+                this.generatePalette();
+                this.updateColorFeel();
+                this.updateColorFeel();
+                this.updateDescription();
+                this.updateClock();
+                this.updateGreeting();
+                this.updateColorFeel();
+                
+                // Update clock every minute
+                setInterval(() => {
+                    this.currentTime = new Date();
+                    this.updateClock();
+                    this.updateGreeting();
+                }, 60000);
+            }
+            
+            bindEvents() {
+                // Harmony buttons
+                document.querySelectorAll('.harmony-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.harmony-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.harmonyType = e.target.dataset.harmony;
+                        this.generatePalette();
+                        this.updateHarmonyIndicators();
+                        this.updateDescription();
+                    });
+                });
+                
+                // Sliders
+                const satSlider = document.getElementById('satSlider');
+                const lightSlider = document.getElementById('lightSlider');
+                
+                satSlider.addEventListener('input', (e) => {
+                    this.saturation = parseInt(e.target.value);
+                    document.getElementById('satValue').textContent = this.saturation;
+                    this.updateWheel();
+                    this.generatePalette();
+                });
+                
+                lightSlider.addEventListener('input', (e) => {
+                    this.lightness = parseInt(e.target.value);
+                    document.getElementById('lightValue').textContent = this.lightness;
+                    this.updateWheel();
+                    this.generatePalette();
+                });
+                
+                // Color wheel interaction
+                const colorWheel = document.getElementById('colorWheel');
+                colorWheel.addEventListener('mousedown', this.handleMouseDown.bind(this));
+                document.addEventListener('mousemove', this.handleMouseMove.bind(this));
+                document.addEventListener('mouseup', this.handleMouseUp.bind(this));
+                
+                // Action buttons
+                document.getElementById('showValuesBtn').addEventListener('click', () => {
+                    this.showValues = !this.showValues;
+                    document.getElementById('showValuesBtn').classList.toggle('active', this.showValues);
+                    this.generatePalette();
+                });
+                
+                document.getElementById('copyBtn').addEventListener('click', () => {
+                    this.copyPalette();
+                });
+            }
+            
+            handleMouseDown(e) {
+                this.isDragging = true;
+                this.updateHue(e);
+            }
+            
+            handleMouseMove(e) {
+                if (this.isDragging) {
+                    this.updateHue(e);
+                }
+            }
+            
+            handleMouseUp() {
+                this.isDragging = false;
+            }
+            
+            updateHue(e) {
+                const wheel = document.getElementById('colorWheel');
+                const rect = wheel.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const angle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
+                const hue = ((angle * 180 / Math.PI) + 90 + 360) % 360;
+                this.primaryHue = Math.round(hue);
+                this.updateWheelIndicator();
+                this.generatePalette();
+                this.updateHarmonyIndicators();
+                this.updateColorFeel();
+            }
+            
+            updateWheel() {
+                const wheel = document.getElementById('colorWheel');
+                wheel.style.background = `conic-gradient(
+                    hsl(0, ${this.saturation}%, ${this.lightness}%),
+                    hsl(60, ${this.saturation}%, ${this.lightness}%),
+                    hsl(120, ${this.saturation}%, ${this.lightness}%),
+                    hsl(180, ${this.saturation}%, ${this.lightness}%),
+                    hsl(240, ${this.saturation}%, ${this.lightness}%),
+                    hsl(300, ${this.saturation}%, ${this.lightness}%),
+                    hsl(360, ${this.saturation}%, ${this.lightness}%)
+                )`;
+                this.updateWheelIndicator();
+                this.updateHarmonyIndicators();
+                this.updateSliderBackgrounds();
+            }
+            
+            updateWheelIndicator() {
+                const indicator = document.getElementById('primaryIndicator');
+                const angle = (this.primaryHue - 90) * Math.PI / 180;
+                const radius = 140;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                indicator.style.left = '50%';
+                indicator.style.top = '50%';
+                indicator.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+            }
+            
+            updateHarmonyIndicators() {
+                const container = document.getElementById('harmonyIndicators');
+                container.innerHTML = '';
+                
+                if (this.harmonyType !== 'monochromatic') {
+                    const harmony = this.harmonyTypes[this.harmonyType];
+                    harmony.colors.slice(1).forEach(offset => {
+                        const hue = (this.primaryHue + offset) % 360;
+                        const angle = (hue - 90) * Math.PI / 180;
+                        const radius = 140;
+                        const x = Math.cos(angle) * radius;
+                        const y = Math.sin(angle) * radius;
+                        
+                        const indicator = document.createElement('div');
+                        indicator.className = 'harmony-indicator';
+                        indicator.style.left = '50%';
+                        indicator.style.top = '50%';
+                        indicator.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+                        container.appendChild(indicator);
+                    });
+                }
+            }
+            
+            updateSliderBackgrounds() {
+                const satSlider = document.getElementById('satSlider');
+                const lightSlider = document.getElementById('lightSlider');
+                
+                satSlider.style.background = `linear-gradient(to right, 
+                    hsl(${this.primaryHue}, 0%, ${this.lightness}%), 
+                    hsl(${this.primaryHue}, 100%, ${this.lightness}%))`;
+                    
+                lightSlider.style.background = `linear-gradient(to right, 
+                    hsl(${this.primaryHue}, ${this.saturation}%, 0%), 
+                    hsl(${this.primaryHue}, ${this.saturation}%, 50%), 
+                    hsl(${this.primaryHue}, ${this.saturation}%, 100%))`;
+            }
+            
+            generatePalette() {
+                const harmony = this.harmonyTypes[this.harmonyType];
+                let colors = [];
+                
+                if (this.harmonyType === 'monochromatic') {
+                    const lightnessVariations = [
+                        Math.max(15, this.lightness - 30),
+                        Math.max(20, this.lightness - 15),
+                        this.lightness,
+                        Math.min(85, this.lightness + 15),
+                        Math.min(95, this.lightness + 25)
+                    ];
+                    colors = lightnessVariations.map(l => ({
+                        h: this.primaryHue,
+                        s: this.saturation,
+                        l: l
+                    }));
+                } else {
+                    colors = harmony.colors.map(offset => ({
+                        h: (this.primaryHue + offset) % 360,
+                        s: this.saturation + (Math.random() - 0.5) * 10,
+                        l: this.lightness + (Math.random() - 0.5) * 15
+                    }));
+                }
+                
+                this.renderSwatches(colors);
+                this.renderPreview(colors);
+            }
+            
+            renderSwatches(colors) {
+                const container = document.getElementById('colorSwatches');
+                container.innerHTML = '';
+                
+                colors.forEach((color, i) => {
+                    const hex = this.hslToHex(color.h, color.s, color.l);
+                    const isLight = color.l > 60;
+                    
+                    const swatch = document.createElement('div');
+                    swatch.className = 'color-swatch';
+                    swatch.style.backgroundColor = hex;
+                    swatch.addEventListener('click', () => this.copyColor(hex));
+                    
+                    swatch.innerHTML = `
+                        <div class="swatch-overlay">Copy</div>
+                        <div class="color-value ${this.showValues ? 'show' : ''}" style="color: ${isLight ? '#000' : '#fff'}; background: ${isLight ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.8)'}">${hex}</div>
+                    `;
+                    
+                    container.appendChild(swatch);
+                });
+            }
+            
+            renderPreview(colors) {
+                const container = document.getElementById('previewGrid');
+                container.innerHTML = '';
+                
+                colors.slice(0, 4).forEach((color, i) => {
+                    const hex = this.hslToHex(color.h, color.s, color.l);
+                    const textColor = color.l > 50 ? '#000000' : '#ffffff';
+                    const accentColor = colors[colors.length - 1 - i] ? 
+                        this.hslToHex(colors[colors.length - 1 - i].h, colors[colors.length - 1 - i].s, colors[colors.length - 1 - i].l) : hex;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'preview-card';
+                    card.style.backgroundColor = hex;
+                    card.style.color = textColor;
+                    
+                    card.innerHTML = `
+                        <div class="preview-title">Element ${i + 1}</div>
+                        <div class="preview-text">Sample content with your color palette applied in context.</div>
+                        <div class="preview-accent" style="background-color: ${accentColor}"></div>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+            }
+            
+            updateDescription() {
+                const container = document.getElementById('harmonyDescription');
+                const harmony = this.harmonyTypes[this.harmonyType];
+                container.innerHTML = `
+                    <h3>${harmony.name} Harmony</h3>
+                    <p>${this.descriptions[this.harmonyType]}</p>
+                `;
+            }
+            
+            hslToHex(h, s, l) {
+                l /= 100;
+                const a = s * Math.min(l, 1 - l) / 100;
+                const f = n => {
+                    const k = (n + h / 30) % 12;
+                    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                    return Math.round(255 * color).toString(16).padStart(2, '0');
+                };
+                return `#${f(0)}${f(8)}${f(4)}`;
+            }
+            
+            copyColor(hex) {
+                navigator.clipboard.writeText(hex).then(() => {
+                    this.showToast(`Copied ${hex}`);
+                });
+            }
+            
+            copyPalette() {
+                const swatches = document.querySelectorAll('.color-swatch');
+                const colors = Array.from(swatches).map(swatch => {
+                    return window.getComputedStyle(swatch).backgroundColor;
+                }).map(rgb => {
+                    // Convert RGB to hex
+                    const match = rgb.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+                    if (match) {
+                        const r = parseInt(match[1]);
+                        const g = parseInt(match[2]);
+                        const b = parseInt(match[3]);
+                        return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+                    }
+                    return '';
+                }).join(', ');
+                
+                navigator.clipboard.writeText(colors).then(() => {
+                    this.showToast('Palette copied to clipboard!');
+                });
+            }
+            
+            showToast(message) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2000);
+            }
+            
+            updateClock() {
+                const clockContainer = document.getElementById('worldClock');
+                clockContainer.innerHTML = this.worldCities.map(city => {
+                    const time = this.getTimeInTimezone(city.timezone);
+                    return `<div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                        <span style="width: 3rem; text-align: left;">${city.name}</span>
+                        <span>${time}</span>
+                    </div>`;
+                }).join('');
+            }
+            
+            getTimeInTimezone(timezone) {
+                return new Intl.DateTimeFormat('en-US', {
+                    timeZone: timezone,
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).format(this.currentTime);
+            }
+            
+            updateGreeting() {
+                const hour = this.currentTime.getHours();
+                let greeting;
+                
+                if (hour >= 5 && hour < 12) greeting = this.greetings.morning;
+                else if (hour >= 12 && hour < 17) greeting = this.greetings.afternoon;
+                else if (hour >= 17 && hour < 22) greeting = this.greetings.evening;
+                else greeting = this.greetings.night;
+                
+                document.getElementById('userGreeting').textContent = greeting;
+            }
+            
+            updateColorFeel() {
+                const getHueFeeling = (hue) => {
+                    if (hue >= 0 && hue < 30) return "warm and energetic";
+                    if (hue >= 30 && hue < 60) return "cheerful and optimistic";
+                    if (hue >= 60 && hue < 90) return "fresh and lively";
+                    if (hue >= 90 && hue < 150) return "natural and balanced";
+                    if (hue >= 150 && hue < 210) return "calm and trustworthy";
+                    if (hue >= 210 && hue < 270) return "stable and professional";
+                    if (hue >= 270 && hue < 330) return "creative and imaginative";
+                    return "passionate and dynamic";
+                };
+
+                const getOverallMood = (sat, light) => {
+                    if (light > 80 && sat > 50) return "playful pastels with personality";
+                    if (light > 80) return "gentle and soothing pastels";
+                    if (light > 60 && sat < 40) return "understated elegance";
+                    if (light > 60) return "cheerful and welcoming";
+                    if (light < 40 && sat > 70) return "bold and commanding";
+                    if (light < 40) return "deep and sophisticated";
+                    return "balanced and harmonious";
+                };
+
+                const hueFeeling = getHueFeeling(this.primaryHue);
+                const overallMood = getOverallMood(this.saturation, this.lightness);
+
+                const harmonyFeeling = {
+                    complementary: this.lightness > 80 ? "creates soft contrast with delicate tension" : "creates gentle contrast and visual interest",
+                    triadic: this.lightness > 80 ? "feels whimsical and dreamy" : "feels playful yet harmonious",
+                    analogous: "evokes serenity and flow",
+                    splitComplementary: "strikes a perfect balance between calm and energy",
+                    tetradic: this.lightness > 80 ? "offers gentle variety with pastel charm" : "offers rich variety within unity",
+                    monochromatic: "expresses pure elegance and sophistication"
+                };
+
+                const idealUse = this.lightness > 85 ? "gentle brands, wellness spaces, and creative projects that need a soft touch" :
+                    this.lightness > 70 ? "friendly interfaces, lifestyle brands, and approachable designs" :
+                    this.lightness > 50 ? "versatile applications from digital interfaces to marketing materials" :
+                    this.lightness > 30 ? "premium brands, editorial designs, and sophisticated applications" :
+                    "luxury brands, dramatic presentations, and high-impact designs";
+
+                const tags = [
+                    this.lightness > 85 ? "Ethereal" : this.lightness > 70 ? "Soft" : this.lightness > 50 ? "Balanced" : this.lightness > 30 ? "Rich" : "Deep",
+                    this.saturation > 70 ? "Expressive" : this.saturation < 30 ? "Subtle" : "Harmonious",
+                    hueFeeling.split(" ")[0].charAt(0).toUpperCase() + hueFeeling.split(" ")[0].slice(1),
+                    this.harmonyType === 'complementary' ? (this.lightness > 80 ? "Gentle" : "Dynamic") : 
+                    this.harmonyType === 'analogous' ? "Flowing" :
+                    this.harmonyType === 'triadic' ? (this.lightness > 80 ? "Whimsical" : "Playful") :
+                    this.harmonyType === 'monochromatic' ? "Unified" : "Complex"
+                ];
+
+                const atmosphereQuality = this.lightness > 80 ? "dreamy, ethereal" : this.lightness > 60 ? "comfortable, welcoming" : "confident, substantial";
+
+                const content = `
+                    <p>This palette has a <strong>${hueFeeling}</strong> character with ${overallMood}. 
+                    The ${this.lightness > 85 ? "delicate and airy" : this.lightness > 70 ? "soft and approachable" : this.lightness > 50 ? "warm and inviting" : this.lightness > 30 ? "rich and grounded" : "dramatic and intense"} quality creates a ${atmosphereQuality} atmosphere.</p>
+                    <p>The <strong>${this.harmonyTypes[this.harmonyType].name.toLowerCase()}</strong> harmony ${harmonyFeeling[this.harmonyType]}, 
+                    making this palette ideal for ${idealUse}.</p>
+                `;
+
+                const tagsHtml = tags.map(tag => 
+                    `<span style="padding: 0.25rem 0.75rem; background: #f3f4f6; color: #374151; font-size: 0.75rem; border-radius: 9999px;">${tag}</span>`
+                ).join('');
+
+                document.getElementById('colorFeelContent').innerHTML = content + 
+                    `<div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">${tagsHtml}</div>`;
+            }
+        }
+        
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ColorHarmonyExplorer();
+        });
+    </script>
+</body>
+</html>
